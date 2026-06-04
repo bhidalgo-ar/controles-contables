@@ -5,3 +5,8 @@ archivos test/
 Thumbs.db
 .vscode/
 .idea/
+
+# Datos de muestra / reales — nunca commitear (PII de empleados)
+*.xlsx
+*.xls
+*.csv
