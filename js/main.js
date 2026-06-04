@@ -53,8 +53,10 @@ async function handleRoute() {
   try {
     if (parts.length === 0) {
       renderHome(root);
+    } else if (parts[0] === 'run' && parts[1] === 'provisionVacaciones') {
+      const mod = await import('./ui/runProvisionVacaciones.js');
+      mod.render(root);
     } else {
-      // Pantallas se irán cableando en los bloques 2-8.
       renderPlaceholder(root, hash);
     }
   } catch (err) {
@@ -75,14 +77,21 @@ function renderHome(container) {
   container.innerHTML = `
     <div class="page-content">
       <h1>Controles Contables</h1>
-      <p class="text-muted">
+      <p class="text-muted" style="max-width:65ch;">
         Herramienta interna de H&amp;A para validar cálculos contables de payroll
         (provisiones, cargas sociales, conciliaciones) contra lo que asienta el ERP,
         empleado por empleado y mes a mes.
       </p>
+
       <div class="alert alert--info" style="margin-top: var(--sp-4);">
-        🚧 <strong>MVP en construcción.</strong> Primer control: Provisión de Vacaciones.
-        Las pantallas se irán habilitando bloque por bloque.
+        🚧 <strong>MVP en construcción.</strong> Esta vista previa permite probar la fórmula
+        de Provisión de Vacaciones con datos reales sin guardar ni cruzar contra meses anteriores.
+      </div>
+
+      <div style="margin-top: var(--sp-5);">
+        <a href="#/run/provisionVacaciones" class="btn btn--primary">
+          Probar Provisión de Vacaciones →
+        </a>
       </div>
     </div>
   `;
