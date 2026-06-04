@@ -1,0 +1,10 @@
+{
+  "name": "controles-contables",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Herramienta interna de Hidalgo & Asociados para validar cálculos contables de payroll (provisiones, cargas sociales, conciliaciones) contra el ERP, empleado por empleado.",
+  "scripts": {
+    "test": "node --test js/controls/"
+  }
+}

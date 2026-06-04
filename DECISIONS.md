@@ -63,3 +63,67 @@ Reutilizamos plomería (`tokens.css`, `currency.js`, `dates.js`, `validators.js`
 **Por qué:** El split depende de saber si Días Gozados / Pagados del input son **del mes** o **acumulados del año** (pendiente §7.1 del MD). Hasta que Payroll lo confirme, cualquier implementación es adivinar.
 
 **Reabrir cuando:** Payroll confirme la semántica de gozados/pagados.
+
+---
+
+## 2026-06-04 — Prorrateo intra-año para altas posteriores al 02/07
+
+**Decisión:** En `compute()`, los devengados brutos se calculan con dos fórmulas según la fecha de alta del empleado:
+
+- **alta ≤ 02/julio del año del período** → `dias_teoricos × (mes_period / 12)`
+- **alta > 02/julio del año del período** → `días_corridos(alta, fec_corte) / 20`
+
+`fec_corte` = último día del mes del período (lo ingresa el usuario en el wizard, NO se infiere del Excel).
+
+**Por qué:** Art. 153 LCT — para tener el período completo de vacaciones hay que haber trabajado al menos el 50 % del año. Si el empleado no llega a ese mínimo, le corresponde 1 día cada 20 trabajados. La fecha de corte 02/07 es la fórmula histórica de H&A para validar el 50 %.
+
+**Casos cubiertos en el test:** alta 1977 (vieja) con mes=5 → fórmula proporcional; alta 2026-10-03 con period=2026-12 → 90 días corridos / 20 = 4.5 días.
+
+---
+
+## 2026-06-04 — Orden de descuento de días gozados
+
+**Decisión:** En `compute()`, los `dias_gozados` se descuentan **primero contra `dias_ant`** (saldo de años anteriores) y solo el remanente se descuenta contra el devengado del año en curso.
+
+```
+gozado_contra_ant  = min(dias_gozados, dias_ant)
+saldo_ant_efectivo = dias_ant - gozado_contra_ant
+gozado_contra_dev  = dias_gozados - gozado_contra_ant
+dev_efectivos      = max(0, dev_brutos - gozado_contra_dev)
+```
+
+**Por qué:** Criterio contable de H&A — los días viejos vencen primero. Si un empleado tomó 10 días y arrastra 14 de años anteriores, esos 10 salen del saldo viejo, no del nuevo. Esto evita inflar artificialmente la rotación del saldo del año en curso.
+
+---
+
+## 2026-06-04 — El motor recalcula `dias_devengados` y cruza vs ERP
+
+**Decisión:** `dias_devengados` viene en el Excel del ERP, pero `compute()` lo recalcula desde `dias_teoricos` + período + fecha de alta y devuelve `devEfectivos`. El cruce calculado-vs-reportado es `difDev = devEfectivos - row.dias_devengados`.
+
+**Por qué:** El objetivo del control es auditar el ERP, no confiar en él. Si Meta4 mete un mes mal, el control lo tiene que detectar — para eso reconstruimos la fórmula localmente.
+
+**Tolerancia esperada:** Diferencias de ±0.01 día por redondeo del ERP a 2 decimales son normales. La UI debe usar esa tolerancia para distinguir "ruido de redondeo" de "diferencia real".
+
+---
+
+## 2026-06-04 — `provision_ant` se cruza solo si existe sesión final del mes anterior
+
+**Decisión:** `compute()` recibe `prevRow` (la fila del mismo empleado en la sesión final del mes anterior). Si existe, devuelve `difProvAnt = prevRow.provisionFinal - row.provision_ant`. Si no existe (primera corrida del control), `difProvAnt = null` y la UI muestra **"no cruzado"** en lugar de un número.
+
+**Por qué:** No tenemos manera de validar el saldo arrastrado del primer mes — el ERP es la única fuente. A partir del segundo mes, ya tenemos historial propio y podemos detectar si Meta4 movió un saldo sin justificación.
+
+---
+
+## 2026-06-04 — Flags por fila (no son errores, son alertas)
+
+**Decisión:** `compute()` devuelve un array `flags[]` con tres niveles de severidad para `dias_ant`:
+
+| Condición                          | Nivel      |
+|------------------------------------|------------|
+| `dias_ant > dias_teoricos`         | `warning`  |
+| `dias_ant > 2 × dias_teoricos`     | `alert`    |
+| `dias_ant > 3 × dias_teoricos`     | `critical` |
+
+Y un flag `info` cuando `tipo ≠ 1` (mientras no sepamos qué representan los otros tipos, solo los listamos como "revisar").
+
+**Por qué:** Un saldo de vacaciones que supera al teórico anual indica que el empleado no las está tomando. Más del doble es señal de licencia mal cargada o riesgo contable; más del triple casi seguro es un error de carga.
