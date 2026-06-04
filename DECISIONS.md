@@ -114,6 +114,36 @@ dev_efectivos      = max(0, dev_brutos - gozado_contra_dev)
 
 ---
 
+## 2026-06-04 — Un solo parser para `reporte_vacaciones.xlsx`
+
+**Decisión:** El SPEC original asumía dos parsers separados: `empleadosVacaciones.js` (input) y `erpVacaciones.js` (export del ERP, bloqueado). Después de ver el reporte real de Meta4 (`reporte_vacaciones.xlsx`), se concluye que **el input y el "export del ERP" son el mismo archivo**: trae base, días teóricos, fec_alta, etc. (input) y a la vez `dias_devengados` y `provision_ant` ya calculados por Meta4 (referencia ERP).
+
+Implementación: un único parser `js/parsers/reporteVacaciones.js`. El cruce calculado-vs-ERP queda implícito dentro de `compute()` como `difDev` y `difProvAnt`.
+
+**Por qué:** No tiene sentido separar dos parsers si vienen del mismo archivo. Mantenerlos separados nos forzaría a inventar campos para `erpFields[]` que no existen como columnas independientes.
+
+**Reabrir si:** Aparece un segundo Excel del ERP con campos no presentes en `reporte_vacaciones` (ej. `provisionMes`, `reversion` del SPEC §3.2). Ahí sí agregamos `erpVacaciones.js` como segundo parser y un cruce dedicado en `engine/crossErp.js`.
+
+---
+
+## 2026-06-04 — Tolerancia de redondeo en cruces
+
+**Decisión:** Diferencias entre calculado y reportado menores a **0,01** (un centésimo de día o de peso) se consideran ruido de redondeo y NO se cuentan en `summary.diferenciasDev` ni `summary.diferenciasProvAnt`. El valor crudo de la diferencia (`difDev`, `difProvAnt`) se sigue exponiendo por fila para que la UI lo muestre.
+
+**Por qué:** El ERP redondea a 2 decimales. Calcular sin redondear y comparar sin tolerancia generaría falsos positivos en cada fila. La tolerancia 0,01 es el límite natural del formato del ERP.
+
+---
+
+## 2026-06-04 — Pantalla preview sin persistencia
+
+**Decisión:** La pantalla `#/run/provisionVacaciones` (mini-bloque-8) NO persiste sesiones en IndexedDB todavía. Solo carga el archivo, ejecuta el control y muestra resultados.
+
+**Por qué:** El objetivo de esta vista es que Willy valide la fórmula contra datos reales lo antes posible. Agregar persistencia + UI de sesiones guardadas + cruce temporal real requiere bloque 8 completo. Una vez validada la fórmula, se construye el wizard formal con persistencia.
+
+**Reabrir cuando:** Willy confirme que la fórmula está bien y queramos cruzar mes contra mes.
+
+---
+
 ## 2026-06-04 — Flags por fila (no son errores, son alertas)
 
 **Decisión:** `compute()` devuelve un array `flags[]` con tres niveles de severidad para `dias_ant`:

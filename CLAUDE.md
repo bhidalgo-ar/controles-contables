@@ -42,15 +42,13 @@ controles-contables/
 │   ├── main.js          ← router hash-based + bootstrap
 │   ├── db.js            ← Dexie schemas + CRUD
 │   ├── engine/
-│   │   ├── controlRunner.js   ← orquesta: parsea → calcula → cruza ERP → cruza temporal
-│   │   ├── crossErp.js        ← cruce calculado vs ERP por legajo (bloqueado, espera export real)
-│   │   └── crossTemporal.js   ← cruce contra sesión definitiva del mes anterior
+│   │   ├── controlRunner.js   ← orquesta: aplica compute() por fila y arma summary
+│   │   └── crossTemporal.js   ← indexa la sesión final del mes anterior para el cruce
 │   ├── controls/
 │   │   └── provisionVacaciones.js  ← definición: inputFields + erpFields + compute()
 │   ├── parsers/
-│   │   ├── empleadosVacaciones.js  ← Excel de empleados (input)
-│   │   └── erpVacaciones.js        ← Export del ERP (bloqueado)
-│   ├── ui/              ← wizard, fileUpload, mappingEditor, resultsView, sessionsList, toast
+│   │   └── reporteVacaciones.js    ← parsea el reporte de Meta4 (input + referencia ERP en un solo Excel)
+│   ├── ui/              ← runProvisionVacaciones (preview), toast — wizard formal en bloque 8
 │   ├── export/toExcel.js
 │   └── utils/           ← currency, dates, validators
 ```
@@ -59,7 +57,9 @@ Una **definición de control** (`controls/*.js`) expone:
 - `key`, `name`, `inputFields[]`, `erpFields[]`
 - `compute(row, period, prevProvision)` → calcula la fila
 
-El `controlRunner` no sabe de vacaciones: lee `inputFields`, llama `compute()` por fila, manda el resultado a `crossErp` y `crossTemporal`. Agregar provisión de SAC = un archivo nuevo en `controls/`, cero cambios en el motor.
+El `controlRunner` no sabe de vacaciones: recibe filas ya parseadas + opcionalmente las filas de la sesión final del mes anterior, llama `compute(row, period, prevRow)` por fila y devuelve `{rows, summary}`. Agregar provisión de SAC = un archivo nuevo en `controls/`, cero cambios en el motor.
+
+El cruce calculado-vs-ERP queda **implícito dentro de `compute()`** (devuelve `difDev` y `difProvAnt`) porque el reporte de Meta4 ya trae los valores del ERP en las mismas columnas que el input. Si en el futuro aparece un Excel separado del ERP, se agrega `engine/crossErp.js` y `parsers/erpVacaciones.js` (ver DECISIONS.md).
 
 ---
 
