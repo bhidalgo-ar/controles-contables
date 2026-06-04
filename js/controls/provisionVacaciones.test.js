@@ -79,6 +79,37 @@ test('Excel real legajo 0826 — devEfectivos coincide con ERP (14.58)', () => {
   const r = compute(row, '2026-05');
   assert.equal(r.devEfectivos, 14.58);
   assert.equal(r.difDev, 0);
+  // difProvisionDev tiene ruido de redondeo del ERP (reporta días con 2 decimales).
+  // No es 0 estricto: 81.200 × (14.5833... − 14.58) ≈ 271. Tolerancia $500 conservadora.
+  assert.ok(Math.abs(r.difProvisionDev) < 500, `difProvisionDev=${r.difProvisionDev} debería ser ruido`);
+  assert.equal(r.aplicaProrrateo, false);
+});
+
+test('difProvisionDev traduce diferencia de días a pesos cuando hay discrepancia', () => {
+  // Caso construido: nuestro cálculo da menos días que el ERP → menos provisión.
+  // Base 6.000.000, ERP reporta 14.58 días, nosotros calculamos 7.58 → diff -7 días → -1.680.000.
+  const row = {
+    id_empleado:       '1195',
+    fec_alta_empleado: '2026-04-15',       // post 02/07/2026? NO, 15-abril es ANTES. Voy a usar fec_alta dentro del año.
+    fec_imputacion:    '2026-05-25',
+    tipo:              1,
+    base_calculo:      6_000_000,
+    dias_teoricos:     14,
+    dias_devengados:   14.58,
+    dias_gozados:      0,
+    dias_pagados:      0,
+    dias_ant:          0,
+    provision_ant:     0,
+  };
+  // Con alta abril 2026, vieja vs 02/07/2026 → fórmula proporcional: 14*5/12 = 5.83
+  const r = compute(row, '2026-05');
+  assert.equal(r.devEfectivos, 5.83);
+  assert.equal(r.difDev, -8.75);
+  // provisionDev = 240000 × (14×5/12) = 1.400.000 ; provisionDevErp = 240000 × 14.58 = 3.499.200
+  // difProvisionDev = 1.400.000 − 3.499.200 = −2.099.200
+  assert.equal(r.provisionDev, 1_400_000);
+  assert.equal(r.provisionDevErp, 3_499_200);
+  assert.equal(r.difProvisionDev, -2_099_200);
 });
 
 // ── Caso 4: Alta posterior al 02/07 → prorrateo 1/20 ─────────────────────────
@@ -101,6 +132,7 @@ test('Alta 2026-10-03, period=2026-12 → 90 días corridos / 20 = 4.5 dev', () 
   assert.equal(r.devEfectivos, 4.5);
   assert.equal(r.valorDia, 240_000);
   assert.equal(r.provisionDev, 1_080_000);
+  assert.equal(r.aplicaProrrateo, true);
 });
 
 // ── Caso 5: Gozados primero contra dias_ant ──────────────────────────────────
@@ -155,25 +187,28 @@ test('Gozados (12) > dias_ant (5) → saldo anterior se agota, 7 días salen del
 
 // ── Casos 7-9: Flags por dias_ant ────────────────────────────────────────────
 
-test('Flag warning: dias_ant=40 con teóricos=35 (>1× y ≤2×)', () => {
+test('Flag warning: dias_ant=40 con teóricos=35 → 114%', () => {
   const row = baseRow({ dias_teoricos: 35, dias_ant: 40 });
   const r = compute(row, '2026-05');
   const f = r.flags.find(x => x.code?.startsWith('dias_ant'));
   assert.equal(f.level, 'warning');
+  assert.match(f.msg, /114%/);
 });
 
-test('Flag alert: dias_ant=80 con teóricos=35 (>2× y ≤3×)', () => {
+test('Flag alert: dias_ant=80 con teóricos=35 → 229%', () => {
   const row = baseRow({ dias_teoricos: 35, dias_ant: 80 });
   const r = compute(row, '2026-05');
   const f = r.flags.find(x => x.code?.startsWith('dias_ant'));
   assert.equal(f.level, 'alert');
+  assert.match(f.msg, /229%/);
 });
 
-test('Flag critical: dias_ant=110 con teóricos=35 (>3×)', () => {
+test('Flag critical: dias_ant=110 con teóricos=35 → 314%', () => {
   const row = baseRow({ dias_teoricos: 35, dias_ant: 110 });
   const r = compute(row, '2026-05');
   const f = r.flags.find(x => x.code?.startsWith('dias_ant'));
   assert.equal(f.level, 'critical');
+  assert.match(f.msg, /314%/);
 });
 
 // ── Caso 10: Flag por tipo ≠ 1 ───────────────────────────────────────────────

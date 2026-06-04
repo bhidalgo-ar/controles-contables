@@ -113,6 +113,60 @@ test('runControl con prevRows: detecta diferencia en provision_ant', () => {
   assert.equal(summary.diferenciasProvAnt, 1);
 });
 
+// ── runControl: totales en pesos y top de diferencias ───────────────────────
+
+test('runControl: suma |difProvisionDev| solo de filas con diferencia real', () => {
+  const parsedRows = [
+    // Fila A: limpia (difDev≈0)
+    {
+      id_empleado: 'A', fec_alta_empleado: '2010-01-01', fec_imputacion: '2026-05-25',
+      tipo: 1, base_calculo: 2_030_000, dias_teoricos: 35,
+      dias_devengados: 14.58, dias_gozados: 0, dias_pagados: 0, dias_ant: 0, provision_ant: 0,
+    },
+    // Fila B: alta intra-año post 02/07 que el ERP NO prorrateó (caso 1195 del Excel real)
+    {
+      id_empleado: 'B', fec_alta_empleado: '2026-04-15', fec_imputacion: '2026-05-25',
+      tipo: 1, base_calculo: 6_000_000, dias_teoricos: 14,
+      dias_devengados: 14.58, dias_gozados: 0, dias_pagados: 0, dias_ant: 0, provision_ant: 0,
+    },
+  ];
+
+  const { summary } = runControl({ period: '2026-05', parsedRows });
+
+  assert.equal(summary.diferenciasDev, 1);            // solo B tiene difDev > tolerancia
+  assert.equal(summary.totalPesosDif, 2_099_200);     // |difProvisionDev| de B
+  assert.equal(summary.topDiferencias.length, 1);
+  assert.equal(summary.topDiferencias[0].employeeId, 'B');
+  assert.equal(summary.topDiferencias[0].difProvisionDev, -2_099_200);
+});
+
+test('runControl: topDiferencias ordenado por |difProvisionDev| desc, máximo 5', () => {
+  const parsedRows = Array.from({ length: 8 }, (_, i) => ({
+    id_empleado:       `E${i}`,
+    fec_alta_empleado: '2010-01-01',
+    fec_imputacion:    '2026-05-25',
+    tipo:              1,
+    base_calculo:      1_000_000 * (i + 1),  // bases crecientes
+    dias_teoricos:     14,
+    dias_devengados:   14.58,                // ERP reporta 14.58 todos
+    dias_gozados:      0, dias_pagados: 0, dias_ant: 0, provision_ant: 0,
+  }));
+
+  const { summary } = runControl({ period: '2026-05', parsedRows });
+
+  assert.equal(summary.topDiferencias.length, 5);
+  // Top debe ser el de base más alta (E7).
+  assert.equal(summary.topDiferencias[0].employeeId, 'E7');
+  // Y descendente por magnitud.
+  for (let i = 1; i < summary.topDiferencias.length; i++) {
+    assert.ok(
+      Math.abs(summary.topDiferencias[i - 1].difProvisionDev) >=
+      Math.abs(summary.topDiferencias[i].difProvisionDev),
+      `topDiferencias no ordenado en idx ${i}`,
+    );
+  }
+});
+
 // ── runControl: cuenta flags por nivel ───────────────────────────────────────
 
 test('runControl agrega flags al summary por nivel (warning/alert/critical)', () => {

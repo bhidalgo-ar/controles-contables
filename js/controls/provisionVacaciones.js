@@ -99,7 +99,13 @@ export function compute(row, period, prevRow = null) {
 
   // 4) Cruces — calculado vs reportado
   const devEfectivos = redondear(devEfectivosRaw);
-  const difDev = redondear(devEfectivos - (Number(row.dias_devengados) || 0));
+  const diasDevengadosErp = Number(row.dias_devengados) || 0;
+  const difDev = redondear(devEfectivos - diasDevengadosErp);
+
+  // Traducción de la diferencia de días a pesos:
+  // qué hubiera provisionado el ERP si aplicara nuestra base y valor día.
+  const provisionDevErp     = redondear(valorDiaRaw * diasDevengadosErp);
+  const difProvisionDev     = redondear(provisionDev - provisionDevErp);
 
   // El cruce temporal requiere la fila del mes anterior, finalizada.
   // Sin sesión previa, marcamos "no cruzado".
@@ -116,23 +122,19 @@ export function compute(row, period, prevRow = null) {
   }
   const teoricos = Number(row.dias_teoricos) || 0;
   if (teoricos > 0 && diasAnt > 0) {
+    const pct = Math.round((diasAnt / teoricos) * 100);
+    const baseMsg = `Saldo ${diasAnt}d = ${pct}% de los ${teoricos}d teóricos`;
     if (diasAnt > 3 * teoricos) {
-      flags.push({
-        level: 'critical', code: 'dias_ant_excede_3x',
-        msg: `dias_ant (${diasAnt}) supera 3× los teóricos (${teoricos})`,
-      });
+      flags.push({ level: 'critical', code: 'dias_ant_excede_3x', msg: `${baseMsg} (>3× del año)` });
     } else if (diasAnt > 2 * teoricos) {
-      flags.push({
-        level: 'alert', code: 'dias_ant_excede_2x',
-        msg: `dias_ant (${diasAnt}) supera 2× los teóricos (${teoricos})`,
-      });
+      flags.push({ level: 'alert',    code: 'dias_ant_excede_2x', msg: `${baseMsg} (>2× del año)` });
     } else if (diasAnt > teoricos) {
-      flags.push({
-        level: 'warning', code: 'dias_ant_excede_1x',
-        msg: `dias_ant (${diasAnt}) supera los teóricos (${teoricos})`,
-      });
+      flags.push({ level: 'warning',  code: 'dias_ant_excede_1x', msg: `${baseMsg} (>1 año)` });
     }
   }
+
+  // Indicadores de qué regla aplicó (para el modal de detalle)
+  const aplicaProrrateo = fecAlta > fechaLimiteProrrateo;
 
   return {
     employeeId: row.id_empleado,
@@ -143,12 +145,24 @@ export function compute(row, period, prevRow = null) {
     devEfectivos,
     valorDia:         redondear(valorDiaRaw),
     provisionDev,
+    provisionDevErp,
     provisionAntCalc,
     provisionFinal:   redondear(provisionDev + provisionAntCalc),
     difDev,
+    difProvisionDev,
     difProvAnt,
     flags,
+    aplicaProrrateo,
+    fechaCorte:       isoFromDate(fechaCorte),
+    fechaLimiteProrrateo: isoFromDate(fechaLimiteProrrateo),
   };
+}
+
+function isoFromDate(date) {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 // ── Helpers de fecha ──────────────────────────────────────────────────────────

@@ -49,14 +49,17 @@ export function runControl({
   let flagsAlert          = 0;
   let flagsCritical       = 0;
   let provisionTotal      = 0;
+  let totalPesosDif       = 0;  // suma de |difProvisionDev| en filas con diferencia real
 
   for (const input of parsedRows) {
     const prevRow = prevIndex.get(String(input.id_empleado)) || null;
     const result  = controlDef.compute(input, period, prevRow);
     rows.push({ input, result });
 
-    if (Math.abs(result.difDev) > TOLERANCIA_DIFERENCIA) {
+    const tieneDifReal = Math.abs(result.difDev) > TOLERANCIA_DIFERENCIA;
+    if (tieneDifReal) {
       diferenciasDev++;
+      totalPesosDif += Math.abs(result.difProvisionDev);
     }
     if (result.difProvAnt !== null) {
       cruzadasProvAnt++;
@@ -71,6 +74,17 @@ export function runControl({
     provisionTotal += result.provisionFinal;
   }
 
+  // Top 5 filas por |difProvisionDev| entre las que tienen diferencia real.
+  const topDiferencias = rows
+    .filter(r => Math.abs(r.result.difDev) > TOLERANCIA_DIFERENCIA)
+    .sort((a, b) => Math.abs(b.result.difProvisionDev) - Math.abs(a.result.difProvisionDev))
+    .slice(0, 5)
+    .map(r => ({
+      employeeId:      r.input.id_empleado,
+      difDev:          r.result.difDev,
+      difProvisionDev: r.result.difProvisionDev,
+    }));
+
   return {
     rows,
     summary: {
@@ -78,6 +92,8 @@ export function runControl({
       period,
       total:             rows.length,
       diferenciasDev,
+      totalPesosDif:     redondear(totalPesosDif),
+      topDiferencias,
       diferenciasProvAnt,
       cruzadasProvAnt,
       sinCrucePrev:      rows.length - cruzadasProvAnt,
