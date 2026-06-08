@@ -15,6 +15,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { redondear } from '../utils/currency.js';
 import {
   compute,
   diasCorridos,
@@ -219,6 +220,52 @@ test('Flag info cuando tipo distinto de 1', () => {
   const f = r.flags.find(x => x.code === 'tipo_distinto');
   assert.ok(f, 'debería emitir flag de tipo_distinto');
   assert.equal(f.level, 'info');
+});
+
+// ── Casos de bordes de la regla del 02/07 ────────────────────────────────────
+
+test('Borde: alta 2026-07-02 EXACTO con period 2026-12 → aplica prorrateo (>=02/07)', () => {
+  const row = baseRow({
+    fec_alta_empleado: '2026-07-02',
+    dias_teoricos:     14,
+    dias_devengados:   0,    // no importa para este test
+  });
+  const r = compute(row, '2026-12');
+  assert.equal(r.aplicaProrrateo, true);
+});
+
+test('Borde: alta 2026-07-01 (un día antes) → NO aplica prorrateo (proporcional al mes)', () => {
+  const row = baseRow({
+    fec_alta_empleado: '2026-07-01',
+    dias_teoricos:     14,
+  });
+  const r = compute(row, '2026-12');
+  assert.equal(r.aplicaProrrateo, false);
+  // devBrutos = 14 × 12/12 = 14
+  assert.equal(r.devBrutos, 14);
+});
+
+test('Año anterior post-julio: alta 2025-08-15 con run 2026-05 → NO aplica prorrateo', () => {
+  // Aunque la fecha es "después del 02/07", el año del alta (2025) es anterior al año
+  // del run (2026), entonces NO aplica 1/20. Aplica proporcional al mes.
+  const row = baseRow({
+    fec_alta_empleado: '2025-08-15',
+    dias_teoricos:     14,
+  });
+  const r = compute(row, '2026-05');
+  assert.equal(r.aplicaProrrateo, false);
+  assert.equal(r.devBrutos, redondear(14 * 5 / 12));
+});
+
+test('Año posterior: alta 2027-03-15 con run 2026-05 → NO aplica prorrateo', () => {
+  // Caso teórico de alta futura. No debería estar en el reporte, pero por las dudas
+  // que no aplique 1/20 (que daría días corridos negativos).
+  const row = baseRow({
+    fec_alta_empleado: '2027-03-15',
+    dias_teoricos:     14,
+  });
+  const r = compute(row, '2026-05');
+  assert.equal(r.aplicaProrrateo, false);
 });
 
 // ── Caso 11: Helper diasCorridos ─────────────────────────────────────────────

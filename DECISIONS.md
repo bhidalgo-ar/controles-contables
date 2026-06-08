@@ -66,18 +66,35 @@ Reutilizamos plomería (`tokens.css`, `currency.js`, `dates.js`, `validators.js`
 
 ---
 
-## 2026-06-04 — Prorrateo intra-año para altas posteriores al 02/07
+## 2026-06-08 — Prorrateo intra-año: condición precisa (corrección del 04/06)
 
-**Decisión:** En `compute()`, los devengados brutos se calculan con dos fórmulas según la fecha de alta del empleado:
+**Decisión:** El prorrateo 1/20 aplica únicamente cuando **ambas condiciones se cumplen**:
 
-- **alta ≤ 02/julio del año del período** → `dias_teoricos × (mes_period / 12)`
-- **alta > 02/julio del año del período** → `días_corridos(alta, fec_corte) / 20`
+1. `año(fec_alta_empleado) === año(period)` (alta en el mismo año del run).
+2. `fec_alta_empleado >= 02/07/<año del period>` (igual o posterior al 2 de julio).
 
-`fec_corte` = último día del mes del período (lo ingresa el usuario en el wizard, NO se infiere del Excel).
+En cualquier otro caso, el devengado bruto se calcula como `dias_teoricos × (mes_period / 12)` (proporcional al mes).
 
-**Por qué:** Art. 153 LCT — para tener el período completo de vacaciones hay que haber trabajado al menos el 50 % del año. Si el empleado no llega a ese mínimo, le corresponde 1 día cada 20 trabajados. La fecha de corte 02/07 es la fórmula histórica de H&A para validar el 50 %.
+| Caso | Año alta vs año run | Alta vs 02/07 | Fórmula |
+|---|---|---|---|
+| Alta vieja | menor | — | proporcional al mes |
+| Alta este año, pre-julio | igual | `<` 02/07 | proporcional al mes |
+| Alta este año, post-julio | igual | `>=` 02/07 | **prorrateo 1/20** |
+| Alta futura (no debería ocurrir) | mayor | — | proporcional al mes |
 
-**Casos cubiertos en el test:** alta 1977 (vieja) con mes=5 → fórmula proporcional; alta 2026-10-03 con period=2026-12 → 90 días corridos / 20 = 4.5 días.
+**Por qué la condición del año es importante:** la versión original del 04/06 usaba solo la comparación de fechas (`fec_alta > fechaLimite`), lo cual era correcto para los casos comunes pero permitía un edge case: un alta de 2027 leída en un run de 2026 hubiera caído en 1/20 con días corridos negativos. La nueva condición es robusta y explícita.
+
+**Borde corregido:** la regla es **`>= 02/07`** (igual o mayor), no `> 02/07`. Una alta exactamente del 02/07/2026 entra en prorrateo.
+
+**Por qué (LCT Art. 153):** para tener el período completo de vacaciones hay que haber trabajado al menos el 50 % del año calendario. El 02/07 es el corte H&A para verificar ese 50 %. Si el empleado ya estaba en plantilla al inicio del año (alta < año actual), por definición trabajó el 100 % de su antigüedad disponible este año → no aplica el prorrateo.
+
+**Casos cubiertos en el test:**
+- alta 1977-01-20 con mes=5/2026 → proporcional ✓
+- alta 2025-08-15 con run 2026-05 → proporcional ✓ (post-julio pero año anterior)
+- alta 2026-07-01 con run 2026-12 → proporcional ✓ (un día antes del corte)
+- alta 2026-07-02 con run 2026-12 → 1/20 ✓ (igual al corte)
+- alta 2026-10-03 con run 2026-12 → 1/20, 90 días/20 = 4.5 ✓
+- alta 2027-03-15 con run 2026-05 → proporcional ✓ (alta futura, no rompe)
 
 ---
 

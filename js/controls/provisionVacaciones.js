@@ -70,17 +70,28 @@ export function compute(row, period, prevRow = null) {
   const fechaCorte  = ultimoDiaMes(period);
   const fecAlta     = parseFecha(row.fec_alta_empleado);
 
-  // 1) Días devengados brutos
+  // 1) Días devengados brutos.
+  //
+  // Regla LCT (Art. 153) según H&A: el prorrateo 1/20 aplica únicamente cuando
+  // el empleado ingresó EN EL MISMO AÑO DEL RUN y a partir del 02/07. Casos:
+  //   - año(alta) < año(run)                       → proporcional al mes (vieja, ya cumplió ≥6 meses).
+  //   - año(alta) = año(run) y alta <  02/07/<año> → proporcional al mes (entró antes del corte).
+  //   - año(alta) = año(run) y alta >= 02/07/<año> → 1/20 (no llega a 6 meses al cierre).
+  //   - año(alta) > año(run)                       → proporcional al mes (alta futura, no debería estar
+  //                                                  en el reporte; lo manejamos sin romper).
   const fechaLimiteProrrateo = new Date(Date.UTC(
     anioPeriod, LIMITE_PRORRATEO_MES - 1, LIMITE_PRORRATEO_DIA,
   ));
+  const altaEsteAnio  = fecAlta.getUTCFullYear() === anioPeriod;
+  const altaPostJulio = fecAlta.getTime() >= fechaLimiteProrrateo.getTime();
+  const aplicaProrrateo = altaEsteAnio && altaPostJulio;
 
   let devBrutosRaw;
-  if (fecAlta <= fechaLimiteProrrateo) {
-    devBrutosRaw = (Number(row.dias_teoricos) * mesPeriod) / 12;
-  } else {
+  if (aplicaProrrateo) {
     const diasTrab = diasCorridos(fecAlta, fechaCorte);
     devBrutosRaw = diasTrab / DIVISOR_DIAS_TRABAJADOS;
+  } else {
+    devBrutosRaw = (Number(row.dias_teoricos) * mesPeriod) / 12;
   }
 
   // 2) Descuento de gozados — primero contra dias_ant
@@ -132,9 +143,6 @@ export function compute(row, period, prevRow = null) {
       flags.push({ level: 'warning',  code: 'dias_ant_excede_1x', msg: `${baseMsg} (>1 año)` });
     }
   }
-
-  // Indicadores de qué regla aplicó (para el modal de detalle)
-  const aplicaProrrateo = fecAlta > fechaLimiteProrrateo;
 
   return {
     employeeId: row.id_empleado,
