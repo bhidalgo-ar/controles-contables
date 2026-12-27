@@ -64,7 +64,7 @@ async function handleRoute() {
     root.innerHTML = `
       <div class="page-content">
         <div class="alert alert--danger">
-          ❌ Ocurrió un error inesperado: ${escHtml(err.message)}
+          <span class="ic ic-error" aria-hidden="true"></span> Ocurrió un error inesperado: ${escHtml(err.message)}
           <br><br>
           <a href="#/">← Volver al inicio</a>
         </div>
@@ -84,7 +84,7 @@ function renderHome(container) {
       </p>
 
       <div class="alert alert--info" style="margin-top: var(--sp-4);">
-        🚧 <strong>MVP en construcción.</strong> Esta vista previa permite probar la fórmula
+        <span class="ic ic-aviso" aria-hidden="true"></span> <strong>MVP en construcción.</strong> Esta vista previa permite probar la fórmula
         de Provisión de Vacaciones con datos reales sin guardar ni cruzar contra meses anteriores.
       </div>
 
@@ -101,7 +101,7 @@ function renderPlaceholder(container, hash) {
   container.innerHTML = `
     <div class="page-content">
       <div class="alert alert--info">
-        🚧 Pantalla no disponible todavía: <code>${escHtml(hash)}</code>
+        <span class="ic ic-aviso" aria-hidden="true"></span> Pantalla no disponible todavía: <code>${escHtml(hash)}</code>
         <br><br>
         <a href="#/">← Volver al inicio</a>
       </div>
@@ -116,7 +116,7 @@ function updateHeaderNav(hash) {
   if (hash === '#/' || hash === '') {
     nav.innerHTML = '';
   } else {
-    nav.innerHTML = `<a href="#/" class="btn btn--ghost btn--sm">🏠 Inicio</a>`;
+    nav.innerHTML = `<a href="#/" class="btn btn--ghost btn--sm"><span class="ic ic-volver" aria-hidden="true"></span> Inicio</a>`;
   }
 }
 
@@ -132,7 +132,7 @@ function initTheme() {
 function applyTheme(dark, save = true) {
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   const btn = document.getElementById('js-theme-toggle');
-  if (btn) btn.textContent = dark ? '☀️' : '🌙';
+  if (btn) btn.innerHTML = `<span class="ic ic-${dark ? 'sol' : 'luna'}" aria-hidden="true"></span>`;
   if (save) localStorage.setItem('theme', dark ? 'dark' : 'light');
 }
 
@@ -160,7 +160,7 @@ async function init() {
     root.innerHTML = `
       <div class="page-content">
         <div class="alert alert--danger">
-          ❌ <strong>La app no puede funcionar sin la librería de base de datos (Dexie.js).</strong><br>
+          <span class="ic ic-error" aria-hidden="true"></span> <strong>La app no puede funcionar sin la librería de base de datos (Dexie.js).</strong><br>
           Verificá que tenés conexión a internet (se necesita para descargar las librerías la primera vez).
         </div>
       </div>

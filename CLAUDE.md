@@ -84,9 +84,9 @@ El cruce calculado-vs-ERP queda **implícito dentro de `compute()`** (devuelve `
 Aplicar siempre el skill **`hya-brand`**.
 
 Reglas mínimas:
-- Celeste primario **`#00ACD4`**.
-- Gris wordmark **`#8C837B`** para "Hidalgo & Asociados".
-- Tipografía **Source Sans Pro** (Google Fonts, fallback Arial).
+- Celeste **`#00ACD4`** para el logo y las líneas. Lo que se lee o se aprieta va en **`#007896`** (en oscuro, `#1FBEE0`): blanco sobre el celeste no llega al contraste mínimo.
+- Tipografía **Plus Jakarta Sans** (Google Fonts, fallback Arial), desde 12 px y sin mayúsculas sostenidas.
+- Íconos de línea (`.ic` en `css/base.css`), nunca emojis. Importes con el signo adelante: `-$ 1.234,50`. Fechas: `31/12/2026`.
 - Logo H&A en header con fallback CSS si no hay red.
 - Footer con datos de contacto corporativos.
 

@@ -34,7 +34,7 @@ export function showToast(message, type = 'info', duration = 4500) {
   el.innerHTML = `
     <span style="font-size:1.15em;flex-shrink:0;line-height:1;">${icons[type] || 'ℹ'}</span>
     <span style="flex:1;line-height:1.4;">${escHtml(message)}</span>
-    <button style="background:none;border:none;cursor:pointer;opacity:0.55;font-size:15px;line-height:1;padding:0 0 0 var(--sp-2);flex-shrink:0;" title="Cerrar">✕</button>
+    <button style="background:none;border:none;cursor:pointer;font-size:15px;line-height:1;padding:0 0 0 var(--sp-2);flex-shrink:0;" title="Cerrar">✕</button>
   `;
 
   const close = () => {
@@ -65,7 +65,7 @@ export function showConfirm(message, {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
 
-    const icons    = { warning: '⚠', danger: '🗑', info: 'ℹ' };
+    const icons    = { warning: '⚠', danger: '<span class="ic ic-borrar" aria-hidden="true"></span>', info: 'ℹ' };
     const btnClass = type === 'danger' ? 'btn--danger' : 'btn--primary';
 
     overlay.innerHTML = `

@@ -1,49 +1,55 @@
-/* tokens.css — Variables de diseño H&A para Controles Nómina */
+/* tokens.css — Variables de diseño H&A para Controles Contables */
 
 /* ══════════════════════════════════════════════════════════════
    MODO CLARO (default)
    ══════════════════════════════════════════════════════════════ */
 :root {
   /* ── Paleta H&A ─────────────────────────────────────────── */
-  --color-primary:     #00ACD4;   /* celeste H&A — ancla visual */
-  --color-wordmark:    #8C837B;   /* gris wordmark */
-  --color-black:       #000000;   /* texto principal */
+  /* Celeste H&A (brand): logo y líneas. Lo que se lee o se aprieta va en celeste
+     oscuro: blanco sobre #00ACD4 da 2,6 de contraste y sobre #007896 da 5,1. */
+  --color-primary:      #007896;
+  --color-brand:        #00ACD4;
+  --color-accion:       #007896;
+  --color-accion-hover: #006079;
+  --color-accion-tx:    #FFFFFF;
+  --color-wordmark:    #4A6080;   /* texto secundario */
+  --color-black:       #15263D;   /* texto principal */
   --color-white:       #FFFFFF;   /* siempre blanco — texto sobre primarios */
   --color-surface:     #FFFFFF;   /* fondos de card/modal/input/header */
   --color-border:      #E7E6E6;
-  --color-bg:          #F5F7F8;   /* fondo de página */
-  --color-bg-subtle:   #ECEEF0;   /* fondo alternativo sutil */
+  --color-bg:          #FCFCFB;   /* fondo de página */
+  --color-bg-subtle:   #F7F9FB;   /* fondo alternativo sutil */
 
   /* Aliases semánticos — se remapean automáticamente en dark mode */
   --color-text:        var(--color-black);     /* texto principal */
   --color-text-muted:  var(--color-wordmark);  /* texto secundario */
 
   /* Semánticos */
-  --color-danger:      #D32F2F;
-  --color-danger-bg:   #FFEBEE;
-  --color-success:     #388E3C;
-  --color-success-bg:  #E8F5E9;
-  --color-warning:     #F57C00;
-  --color-warning-bg:  #FFF8E1;
-  --color-info-bg:     #E1F5FE;
+  --color-danger:      #C0420F;
+  --color-danger-bg:   #FDEDE6;
+  --color-success:     #177A50;
+  --color-success-bg:  #E7F8EE;
+  --color-warning:     #9A5A0B;
+  --color-warning-bg:  #FEF3DF;
+  --color-info-bg:     #E3F6FB;
 
   /* Match de columnas (mapeo de archivos)
      exact  = auto-detectado con nombre idéntico   → verde medio
      saved  = viene de sesión anterior             → verde suave  */
-  --color-match-exact:        #2E7D32;
+  --color-match-exact:        #177A50;
   --color-match-exact-bg:     rgba(46, 125, 50, 0.09);
-  --color-match-saved:        #66BB6A;
+  --color-match-saved:        #177A50;
   --color-match-saved-bg:     rgba(102, 187, 106, 0.07);
 
   /* ── Tipografía ──────────────────────────────────────────── */
-  --font:              "Source Sans Pro", Arial, Helvetica, sans-serif;
+  --font:              "Plus Jakarta Sans", "Source Sans Pro", Arial, Helvetica, sans-serif;
   --fw-light:          300;
   --fw-regular:        400;
   --fw-semibold:       600;
   --fw-bold:           700;
 
   /* Escala tipográfica */
-  --text-xs:    11px;
+  --text-xs:    12px;
   --text-sm:    13px;
   --text-base:  15px;
   --text-md:    16px;
@@ -95,20 +101,25 @@
    ══════════════════════════════════════════════════════════════ */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-wordmark:    #9D948C;
-    --color-black:       #DCE4E8;   /* texto principal en dark */
-    --color-surface:     #1C2229;   /* fondos de card/modal/input/header */
-    --color-border:      #2D363D;
-    --color-bg:          #111518;
-    --color-bg-subtle:   #181E22;
+    --color-primary:      #5AD2EE;
+    --color-brand:        #00ACD4;
+    --color-accion:       #1FBEE0;
+    --color-accion-hover: #5AD2EE;
+    --color-accion-tx:    #06212B;
+    --color-wordmark:    #A9BBCD;
+    --color-black:       #EAF1F8;   /* texto principal en dark */
+    --color-surface:     #05283E;   /* fondos de card/modal/input/header */
+    --color-border:      #1D4258;
+    --color-bg:          #011B2F;
+    --color-bg-subtle:   #0A3048;
 
-    --color-danger:      #EF5350;
-    --color-danger-bg:   #3B0E0E;
-    --color-success:     #66BB6A;
-    --color-success-bg:  #0D2B10;
-    --color-warning:     #FFA726;
-    --color-warning-bg:  #2C1A00;
-    --color-info-bg:     #003847;
+    --color-danger:      #FF9A78;
+    --color-danger-bg:   #3F1E16;
+    --color-success:     #6EE7A0;
+    --color-success-bg:  #0B3B2C;
+    --color-warning:     #FBC35A;
+    --color-warning-bg:  #3A2C0C;
+    --color-info-bg:     #06384D;
 
     --color-match-exact:        #81C784;
     --color-match-exact-bg:     rgba(129, 199, 132, 0.12);
@@ -127,20 +138,25 @@
    TOGGLE MANUAL — sobreescribe preferencia del sistema
    ══════════════════════════════════════════════════════════════ */
 [data-theme="dark"] {
-  --color-wordmark:    #9D948C;
-  --color-black:       #DCE4E8;
-  --color-surface:     #1C2229;
-  --color-border:      #2D363D;
-  --color-bg:          #111518;
-  --color-bg-subtle:   #181E22;
+  --color-primary:      #5AD2EE;
+  --color-brand:        #00ACD4;
+  --color-accion:       #1FBEE0;
+  --color-accion-hover: #5AD2EE;
+  --color-accion-tx:    #06212B;
+  --color-wordmark:    #A9BBCD;
+  --color-black:       #EAF1F8;
+  --color-surface:     #05283E;
+  --color-border:      #1D4258;
+  --color-bg:          #011B2F;
+  --color-bg-subtle:   #0A3048;
 
-  --color-danger:      #EF5350;
-  --color-danger-bg:   #3B0E0E;
-  --color-success:     #66BB6A;
-  --color-success-bg:  #0D2B10;
-  --color-warning:     #FFA726;
-  --color-warning-bg:  #2C1A00;
-  --color-info-bg:     #003847;
+  --color-danger:      #FF9A78;
+  --color-danger-bg:   #3F1E16;
+  --color-success:     #6EE7A0;
+  --color-success-bg:  #0B3B2C;
+  --color-warning:     #FBC35A;
+  --color-warning-bg:  #3A2C0C;
+  --color-info-bg:     #06384D;
 
   --color-match-exact:        #81C784;
   --color-match-exact-bg:     rgba(129, 199, 132, 0.12);
@@ -162,24 +178,29 @@
 }
 
 [data-theme="light"] {
-  --color-wordmark:    #8C837B;
-  --color-black:       #000000;
+  --color-primary:      #007896;
+  --color-brand:        #00ACD4;
+  --color-accion:       #007896;
+  --color-accion-hover: #006079;
+  --color-accion-tx:    #FFFFFF;
+  --color-wordmark:    #4A6080;
+  --color-black:       #15263D;
   --color-surface:     #FFFFFF;
   --color-border:      #E7E6E6;
-  --color-bg:          #F5F7F8;
-  --color-bg-subtle:   #ECEEF0;
+  --color-bg:          #FCFCFB;
+  --color-bg-subtle:   #F7F9FB;
 
-  --color-danger:      #D32F2F;
-  --color-danger-bg:   #FFEBEE;
-  --color-success:     #388E3C;
-  --color-success-bg:  #E8F5E9;
-  --color-warning:     #F57C00;
-  --color-warning-bg:  #FFF8E1;
-  --color-info-bg:     #E1F5FE;
+  --color-danger:      #C0420F;
+  --color-danger-bg:   #FDEDE6;
+  --color-success:     #177A50;
+  --color-success-bg:  #E7F8EE;
+  --color-warning:     #9A5A0B;
+  --color-warning-bg:  #FEF3DF;
+  --color-info-bg:     #E3F6FB;
 
-  --color-match-exact:        #2E7D32;
+  --color-match-exact:        #177A50;
   --color-match-exact-bg:     rgba(46, 125, 50, 0.09);
-  --color-match-saved:        #66BB6A;
+  --color-match-saved:        #177A50;
   --color-match-saved-bg:     rgba(102, 187, 106, 0.07);
 
   --shadow-sm:  0 1px 3px rgba(0, 0, 0, 0.08);

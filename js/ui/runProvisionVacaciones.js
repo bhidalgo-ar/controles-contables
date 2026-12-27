@@ -137,7 +137,7 @@ function renderDashboard() {
       <p class="text-muted" style="font-size:var(--text-sm);margin:0;">
         ${parsed.totalRows} filas leídas · ${state.rows.length} procesadas · ${parsed.ms} ms
       </p>
-      <button id="js-export" class="btn btn--ghost btn--sm">⬇ Exportar a Excel</button>
+      <button id="js-export" class="btn btn--ghost btn--sm"><span class="ic ic-bajar" aria-hidden="true"></span> Exportar a Excel</button>
     </div>
 
     ${renderKPIs(summary)}
@@ -152,7 +152,7 @@ function renderDashboard() {
 function renderHealth(summary) {
   const hayDif = summary.diferenciasDev > 0;
   const tono   = hayDif ? 'danger' : 'success';
-  const icono  = hayDif ? '⚠' : '✓';
+  const icono  = hayDif ? '<span class="ic ic-aviso" aria-hidden="true"></span>' : '✓';
   const titulo = hayDif
     ? `${summary.diferenciasDev} discrepancia${summary.diferenciasDev === 1 ? '' : 's'} de cálculo a revisar`
     : 'Todos los devengados cruzan limpio contra el ERP';
@@ -165,7 +165,7 @@ function renderHealth(summary) {
                 background:var(--color-${tono === 'success' ? 'success' : 'danger'}-bg, var(--color-surface));
                 border-left:6px solid var(--color-${tono});">
       <div style="display:flex;align-items:center;gap:var(--sp-3);">
-        <div style="font-size:2em;line-height:1;">${icono}</div>
+        <div style="font-size:2em;line-height:1;color:var(--color-${tono});">${icono}</div>
         <div>
           <h2 style="margin:0;font-size:var(--text-lg);color:var(--color-${tono});">${escHtml(titulo)}</h2>
           <p style="margin:var(--sp-1) 0 0;color:var(--color-text-muted);font-size:var(--text-sm);">
@@ -183,8 +183,8 @@ function renderKPIs(summary) {
       ${kpi('Empleados', summary.total, 'neutral')}
       ${kpi('Dif. de cálculo', summary.diferenciasDev,
             summary.diferenciasDev > 0 ? 'danger' : 'success',
-            'Filas donde el devengado calculado difiere del ERP por más de 0.01 día.')}
-      ${kpi('Impacto $', '$ ' + formatAmount(summary.totalPesosDif),
+            'Filas donde el devengado calculado difiere del ERP por más de 0,01 día.')}
+      ${kpi('Impacto $', '$\u00a0' + formatAmount(summary.totalPesosDif),
             summary.totalPesosDif > 0 ? 'danger' : 'success',
             'Suma del valor absoluto de las diferencias de provisión devengada en pesos.')}
       ${kpi('Dif. prov. ant.',
@@ -193,7 +193,7 @@ function renderKPIs(summary) {
             `${summary.sinCrucePrev} sin cruce previo (primera corrida).`)}
       ${kpi('Saldos altos', summary.flagsTotal, 'neutral',
             'Informativo. Empleados con dias_ant > teóricos del año.')}
-      ${kpi('Provisión total', '$ ' + formatAmount(summary.provisionTotal), 'primary')}
+      ${kpi('Provisión total', '$\u00a0' + formatAmount(summary.provisionTotal), 'primary')}
     </div>
   `;
 }
@@ -211,8 +211,7 @@ function kpi(label, value, tone = 'neutral', tooltip = '') {
     <div title="${escHtml(tooltip)}"
          style="padding:var(--sp-3) var(--sp-4);border:1px solid var(--color-border);
                 border-radius:var(--radius-md);background:${t.bg};">
-      <div style="font-size:var(--text-xs);color:var(--color-text-muted);
-                  text-transform:uppercase;letter-spacing:0.05em;">${escHtml(label)}</div>
+      <div style="font-size:var(--text-xs);color:var(--color-text-muted);">${escHtml(label)}</div>
       <div style="font-size:var(--text-xl);font-weight:600;color:${t.fg};margin-top:var(--sp-1);">
         ${escHtml(String(value))}
       </div>
@@ -226,7 +225,7 @@ function renderTop(summary) {
     <div style="margin-bottom:var(--sp-5);padding:var(--sp-4);border:1px solid var(--color-danger);
                 border-radius:var(--radius-md);background:var(--color-danger-bg, var(--color-surface));">
       <h3 style="margin:0 0 var(--sp-3);color:var(--color-danger);font-size:var(--text-base);">
-        🎯 Top ${summary.topDiferencias.length} mayores diferencias
+        Las ${summary.topDiferencias.length} mayores diferencias
       </h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:var(--sp-2);">
         ${summary.topDiferencias.map(t => `
@@ -234,9 +233,9 @@ function renderTop(summary) {
                   class="js-open-detail"
                   style="text-align:left;padding:var(--sp-2) var(--sp-3);background:var(--color-surface);
                          border:1px solid var(--color-border);border-radius:var(--radius-sm);cursor:pointer;">
-            <div style="font-family:monospace;font-weight:600;">Legajo ${escHtml(t.employeeId)}</div>
+            <div style="font-variant-numeric:tabular-nums;font-weight:600;">Legajo ${escHtml(t.employeeId)}</div>
             <div style="color:var(--color-danger);font-weight:600;">
-              ${t.difProvisionDev > 0 ? '+' : ''}$ ${formatAmount(t.difProvisionDev)}
+              ${t.difProvisionDev > 0 ? '+' : ''}${pesos(t.difProvisionDev)}
             </div>
             <div style="font-size:var(--text-xs);color:var(--color-text-muted);">
               ${t.difDev > 0 ? '+' : ''}${formatAmount(t.difDev)} días
@@ -358,25 +357,25 @@ function renderRow(input, result) {
   return `
     <tr data-employee-id="${escHtml(input.id_empleado)}" class="js-row"
         style="border-top:1px solid var(--color-border);cursor:pointer;${rowBg}">
-      <td style="padding:var(--sp-2) var(--sp-3);font-family:monospace;font-weight:600;">
+      <td style="padding:var(--sp-2) var(--sp-3);font-variant-numeric:tabular-nums;font-weight:600;">
         ${escHtml(input.id_empleado)}
       </td>
       <td style="padding:var(--sp-2) var(--sp-3);">
         ${result.aplicaProrrateo
-          ? '<span title="Alta posterior al 02/07; aplica 1 día cada 20 trabajados." style="padding:2px 6px;border-radius:var(--radius-sm);background:var(--color-primary);color:white;font-size:var(--text-xs);">1/20</span>'
+          ? '<span title="Alta posterior al 02/07; aplica 1 día cada 20 trabajados." style="padding:2px 6px;border-radius:var(--radius-sm);background:var(--color-accion);color:var(--color-accion-tx);font-size:var(--text-xs);">1/20</span>'
           : '<span style="color:var(--color-text-muted);font-size:var(--text-xs);">prop. mes</span>'}
       </td>
-      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;">${formatAmount(result.devEfectivos)}</td>
-      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;">${formatAmount(input.dias_devengados)}</td>
-      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;color:${difColor};font-weight:${difWeight};">
+      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;font-variant-numeric:tabular-nums;">${formatAmount(result.devEfectivos)}</td>
+      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;font-variant-numeric:tabular-nums;">${formatAmount(input.dias_devengados)}</td>
+      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;font-variant-numeric:tabular-nums;color:${difColor};font-weight:${difWeight};">
         ${result.difDev > 0 ? '+' : ''}${formatAmount(result.difDev)}
       </td>
-      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;color:${difColor};font-weight:${difWeight};">
+      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;font-variant-numeric:tabular-nums;color:${difColor};font-weight:${difWeight};">
         ${tieneDifReal
-          ? `${result.difProvisionDev > 0 ? '+' : ''}$ ${formatAmount(result.difProvisionDev)}`
+          ? `${result.difProvisionDev > 0 ? '+' : ''}${pesos(result.difProvisionDev)}`
           : '—'}
       </td>
-      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;">
+      <td style="padding:var(--sp-2) var(--sp-3);text-align:right;font-variant-numeric:tabular-nums;">
         $ ${formatAmount(result.provisionFinal)}
       </td>
       <td style="padding:var(--sp-2) var(--sp-3);">${renderFlagsCell(result.flags)}</td>
@@ -552,8 +551,8 @@ function openDetail(employeeId) {
           <div>
             <h2 style="margin:0;font-size:var(--text-lg);">Legajo ${escHtml(input.id_empleado)}</h2>
             <p style="margin:var(--sp-1) 0 0;color:var(--color-text-muted);font-size:var(--text-sm);">
-              Alta ${escHtml(input.fec_alta_empleado)} ·
-              Imputación ${escHtml(input.fec_imputacion)} ·
+              Alta ${escHtml(fecha(input.fec_alta_empleado))} ·
+              Imputación ${escHtml(fecha(input.fec_imputacion))} ·
               ${result.aplicaProrrateo ? 'Aplica prorrateo 1/20' : 'Aplica proporcional al mes'}
             </p>
           </div>
@@ -569,7 +568,7 @@ function openDetail(employeeId) {
 
         ${result.aplicaProrrateo
           ? renderDetailSection('Devengado bruto (regla 1/20 — alta intra-año)', [
-              ['Fecha de corte',         result.fechaCorte],
+              ['Fecha de corte',         fecha(result.fechaCorte)],
               ['Días corridos trabajados', `${result.devBrutos * 20} días`],
               ['Días devengados (÷20)',  formatAmount(result.devBrutos)],
             ])
@@ -600,11 +599,11 @@ function openDetail(employeeId) {
           ['Diferencia días',            `${result.difDev > 0 ? '+' : ''}${formatAmount(result.difDev)}`,
             Math.abs(result.difDev) > TOL ? 'danger' : null],
           ['Provisión dev. del ERP',     `$ ${formatAmount(result.provisionDevErp)}`],
-          ['Diferencia provisión $',     `${result.difProvisionDev > 0 ? '+' : ''}$ ${formatAmount(result.difProvisionDev)}`,
+          ['Diferencia provisión $',     `${result.difProvisionDev > 0 ? '+' : ''}${pesos(result.difProvisionDev)}`,
             Math.abs(result.difDev) > TOL ? 'danger' : null],
           ['Provisión ant. ERP',         `$ ${formatAmount(input.provision_ant ?? 0)}`],
           ['Diferencia prov. ant.',      result.difProvAnt === null ? '— (sin mes anterior)'
-                                          : `$ ${formatAmount(result.difProvAnt)}`,
+                                          : pesos(result.difProvAnt),
             result.difProvAnt !== null && Math.abs(result.difProvAnt) > TOL ? 'warning' : null],
         ])}
 
@@ -623,15 +622,14 @@ function openDetail(employeeId) {
 
 function renderDetailSection(title, rows) {
   return `
-    <h3 style="margin:var(--sp-5) 0 var(--sp-2);font-size:var(--text-sm);
-               text-transform:uppercase;letter-spacing:0.05em;color:var(--color-text-muted);">
+    <h3 style="margin:var(--sp-5) 0 var(--sp-2);font-size:var(--text-sm);color:var(--color-text-muted);">
       ${escHtml(title)}
     </h3>
     <table style="width:100%;border-collapse:collapse;font-size:var(--text-sm);">
       ${rows.map(([label, value, tone]) => `
         <tr>
           <td style="padding:var(--sp-1) 0;color:var(--color-text-muted);">${escHtml(label)}</td>
-          <td style="padding:var(--sp-1) 0;text-align:right;font-family:monospace;
+          <td style="padding:var(--sp-1) 0;text-align:right;font-variant-numeric:tabular-nums;
                      ${tone === 'danger'  ? 'color:var(--color-danger);font-weight:700;' : ''}
                      ${tone === 'warning' ? 'color:var(--color-warning);font-weight:600;' : ''}">
             ${escHtml(String(value))}
@@ -644,8 +642,7 @@ function renderDetailSection(title, rows) {
 
 function renderDetailFlags(flags) {
   return `
-    <h3 style="margin:var(--sp-5) 0 var(--sp-2);font-size:var(--text-sm);
-               text-transform:uppercase;letter-spacing:0.05em;color:var(--color-text-muted);">
+    <h3 style="margin:var(--sp-5) 0 var(--sp-2);font-size:var(--text-sm);color:var(--color-text-muted);">
       Avisos (informativos)
     </h3>
     <ul style="margin:0;padding-left:var(--sp-5);font-size:var(--text-sm);">
@@ -659,7 +656,7 @@ function renderDetailFlags(flags) {
 function mostrarError(container, msg) {
   const resultsDiv = container.querySelector('#js-results');
   if (resultsDiv) {
-    resultsDiv.innerHTML = `<div class="alert alert--danger">❌ ${escHtml(msg)}</div>`;
+    resultsDiv.innerHTML = `<div class="alert alert--danger"><span class="ic ic-error" aria-hidden="true"></span> ${escHtml(msg)}</div>`;
   }
 }
 
@@ -671,6 +668,18 @@ function resetState() {
   state.summary    = null;
   state.filters    = { search: '', show: 'todas', minPesosDif: 0, soloProrrateo: false };
   state.sort       = { by: 'difProvisionDev', dir: 'desc' };
+}
+
+/** Fecha para mostrar: '2026-12-31' → '31/12/2026'. Lo que no reconoce lo deja igual. */
+function fecha(value) {
+  const iso = value instanceof Date ? value.toISOString() : String(value ?? '');
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+}
+
+/** Importe en pesos con el signo adelante: -$ 1.234,50 */
+function pesos(value) {
+  return `${value < 0 ? '-' : ''}$ ${formatAmount(Math.abs(value))}`;
 }
 
 function escHtml(str) {
